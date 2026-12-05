@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carta Mágica IA - Crea tu Lista de Deseos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        .font-handwriting {
+            font-family: 'Caveat', cursive;
+        }
+        /* Animaciones suaves */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        .paper-texture {
+            background-color: #fffdf7;
+            background-image: radial-gradient(#e5e0d8 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 pb-12">
+
+    <!-- Navbar / Header -->
+    <header class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/20 p-2.5 rounded-2xl backdrop-blur-sm animate-float">
+                    <svg class="w-8 h-8 text-yellow-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">Carta Mágica IA ✨</h1>
+                    <p class="text-xs sm:text-sm text-indigo-100">Elige tus regalos favoritos y la IA ilustrará tu carta</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <button onclick="scrollToLetter()" class="bg-white text-indigo-600 hover:bg-indigo-50 font-semibold px-4 py-2.5 rounded-xl shadow-md transition flex items-center gap-2 text-sm sm:text-base">
+                    <span>Mi Carta</span>
+                    <span id="header-badge" class="bg-pink-500 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notificación Toast (Reemplazo de alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Columna Izquierda: Catálogo de Productos (7 columnas en desktop) -->
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- Buscador y Filtros -->
+                <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                            <span>🎁</span> Catálogo de Regalos (2024 - 2026)
+                        </h2>
+                        <div class="relative flex-1 sm:max-w-xs">
+                            <input type="text" id="search-input" placeholder="Buscar Nintendo, NeeDoh, iPhone..." 
+                                class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- Pestañas de Categorías -->
+                    <div id="category-tabs" class="flex gap-2 overflow-x-auto pb-2 pt-1">
+                        <!-- Se generan dinámicamente con JS -->
+                    </div>
+                </div>
+
+                <!-- Grid de Productos -->
+                <div id="products-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                    <!-- Se generan dinámicamente con JS -->
+                </div>
+            </div>
+
+            <!-- Columna Derecha: Tu Carta & Generador IA (5 columnas en desktop) -->
+            <div id="letter-section" class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+                
+                <!-- Hoja de la Carta -->
+                <div class="paper-texture rounded-3xl shadow-xl border-2 border-amber-200/80 p-6 sm:p-8 relative overflow-hidden">
+                    <!-- Decoración superior -->
+                    <div class="absolute top-0 left-0 right-0 h-3 bg-gradient-to-r from-red-400 via-amber-400 to-emerald-400"></div>
+
+                    <div class="flex items-center justify-between mb-6 pt-2">
+                        <h2 class="text-2xl font-bold text-amber-900 font-display">✉️ Mi Carta Especial</h2>
+                        <button onclick="clearCart()" class="text-xs text-slate-400 hover:text-red-500 underline transition">
+                            Limpiar lista
+                        </button>
+                    </div>
+
+                    <!-- Formulario de Datos de la Carta -->
+                    <div class="space-y-4 mb-6">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-amber-900/70 uppercase tracking-wider mb-1">Para:</label>
+                                <select id="recipient-select" class="w-full bg-white/80 border border-amber-200 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                                    <option value="Santa Claus 🎅">Santa Claus 🎅</option>
+                                    <option value="Los Reyes Magos 👑">Los Reyes Magos 👑</option>
+                                    <option value="Mi Cumpleaños 🎂">Mi Cumpleaños 🎂</option>
+                                    <option value="Mi Familia ❤️">Mi Familia ❤️</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-amber-900/70 uppercase tracking-wider mb-1">De parte de:</label>
+                                <input type="text" id="sender-name" placeholder="Tu nombre..." 
+                                    class="w-full bg-white/80 border border-amber-200 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-semibold text-amber-900/70 uppercase tracking-wider">Mensaje de la carta:</label>
+                                <button onclick="generateMagicalText()" id="btn-ai-text" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-800 font-semibold px-2.5 py-1 rounded-lg transition flex items-center gap-1">
+                                    <span>🪄 Redactar con IA</span>
+                                </button>
+                            </div>
+                            <textarea id="letter-message" rows="3" placeholder="Querido Santa / Reyes Magos, este año me he portado muy bien y me gustaría pedir..." 
+                                class="w-full bg-white/90 border border-amber-200 rounded-xl p-3 text-lg font-handwriting text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400 leading-relaxed"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Lista de Regalos Seleccionados -->
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold text-amber-900/70 uppercase tracking-wider">Regalos en mi carta (<span id="cart-count">0</span>):</span>
+                        </div>
+                        
+                        <div id="selected-items-list" class="max-h-56 overflow-y-auto space-y-2 pr-1">
+                            <!-- Estado vacío -->
+                            <div id="empty-cart-msg" class="text-center py-6 bg-amber-50/50 rounded-2xl border border-dashed border-amber-200">
+                                <p class="text-sm text-amber-800/60">Aún no has agregado productos.</p>
+                                <p class="text-xs text-amber-800/50 mt-1">Haz clic en "+ Agregar" en el catálogo.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botón Principal: Generar Imagen con IA -->
+                    <button onclick="generateLetterImage()" id="btn-generate-image" 
+                        class="w-full py-3.5 px-6 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-700 hover:via-purple-700 hover:to-pink-700 text-white font-bold rounded-2xl shadow-lg hover:shadow-xl transition transform active:scale-[0.99] flex items-center justify-center gap-2 text-base">
+                        <svg class="w-5 h-5 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                        <span>Crear Imagen Mágica de mi Carta 🎨</span>
+                    </button>
+
+                    <!-- Contenedor del Resultado de Imagen IA -->
+                    <div id="ai-result-container" class="hidden mt-6 pt-6 border-t-2 border-dashed border-amber-200">
+                        <h3 class="text-center font-display font-bold text-indigo-900 text-lg mb-3">✨ ¡Tu Carta Ilustrada por IA! ✨</h3>
+                        
+                        <!-- Estado de Carga -->
+                        <div id="ai-loading" class="hidden flex flex-col items-center justify-center py-10 bg-indigo-50/70 rounded-2xl border border-indigo-100">
+                            <div class="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mb-3"></div>
+                            <p class="text-sm font-semibold text-indigo-800 animate-pulse">Los duendes artistas están pintando tus regalos...</p>
+                            <p class="text-xs text-indigo-500 mt-1">Esto tomará unos segundos</p>
+                        </div>
+
+                        <!-- Imagen Generada + Tarjeta Final -->
+                        <div id="ai-final-card" class="hidden space-y-4">
+                            <div class="relative group rounded-2xl overflow-hidden shadow-lg border-4 border-white bg-slate-100">
+                                <img id="generated-ai-image" src="" alt="Ilustración de tu carta" class="w-full h-auto object-cover">
+                            </div>
+                            
+                            <!-- Resumen visual descargable -->
+                            <div class="bg-white/90 p-4 rounded-2xl border border-amber-200 text-sm space-y-2 shadow-sm">
+                                <div class="flex justify-between font-bold text-amber-900 border-b border-amber-100 pb-1">
+                                    <span id="preview-recipient">Para: Santa Claus</span>
+                                    <span id="preview-sender">De: ...</span>
+                                </div>
+                                <p id="preview-message" class="font-handwriting text-xl text-slate-700"></p>
+                                <div id="preview-tags" class="flex flex-wrap gap-1.5 pt-2"></div>
+                            </div>
+
+                            <div class="flex gap-2">
+                                <button onclick="downloadImage()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl shadow transition flex items-center justify-center gap-2 text-sm">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                    </svg>
+                                    <span>Descargar Imagen</span>
+                                </button>
+                                <button onclick="copyLetterSummary()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 px-4 rounded-xl transition text-sm">
+                                    Copiar Texto
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ==========================================
+        // 1. BASE DE DATOS DE PRODUCTOS E ILUSTRACIONES SVG
+        // ==========================================
+        function getProductSVG(type, color1, color2, label = "") {
+            const svgs = {
+                switch: `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <rect width="120" height="120" rx="20" fill="#f8fafc"/>
+                    <rect x="18" y="38" width="22" height="44" rx="10" fill="${color1}"/>
+                    <rect x="80" y="38" width="22" height="44" rx="10" fill="${color2}"/>
+                    <rect x="36" y="38" width="48" height="44" fill="#1e293b"/>
+                    <rect x="40" y="42" width="40" height="36" rx="2" fill="#38bdf8" opacity="0.85"/>
+                    <circle cx="29" cy="50" r="3" fill="#0f172a"/>
+                    <circle cx="91" cy="66" r="3" fill="#0f172a"/>
+                    ${label ? `<text x="60" y="102" font-size="11" font-weight="bold" text-anchor="middle" fill="#475569">${label}</text>` : ''}
+                </svg>`,
+                ps5: `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <rect width="120" height="120" rx="20" fill="#f1f5f9"/>
+                    <path d="M42 25 Q60 32 78 25 L82 95 Q60 88 38 95 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                    <rect x="55" y="28" width="10" height="64" fill="#0f172a"/>
+                    <line x1="53" y1="30" x2="53" y2="90" stroke="#3b82f6" stroke-width="2.5"/>
+                    <line x1="67" y1="30" x2="67" y2="90" stroke="#3b82f6" stroke-width="2.5"/>
+                    ${label ? `<text x="60" y="110" font-size="10" font-weight="bold" text-anchor="middle" fill="#1e3a8a">${label}</text>` : ''}
+                </svg>`,
+                xbox: `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <rect width="120" height="120" rx="20" fill="#ecfdf5"/>
+                    <rect x="42" y="24" width="36" height="72" rx="4" fill="${color1}"/>
+                    <circle cx="50" cy="34" r="4" fill="#22c55e"/>
+                    <path d="M47 31 L53 37 M53 31 L47 37" stroke="#ffffff" stroke-width="1.5"/>
+                    <rect x="68" y="45" width="3" height="24" rx="1.5" fill="#10b981"/>
+                    ${label ? `<text x="60" y="110" font-size="10" font-weight="bold" text-anchor="middle" fill="#065f46">${label}</text>` : ''}
+                </svg>`,
+                squishy_cube: `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <rect width="120" height="120" rx="20" fill="#fefce8"/>
+                    <rect x="30" y="32" width="60" height="56" rx="18" fill="${color1}" stroke="${color2}" stroke-width="3"/>
+                    <ellipse cx="48" cy="46" rx="10" ry="5" fill="#ffffff" opacity="0.6" transform="rotate(-20 48 46)"/>
+                    <circle cx="48" cy="62" r="2.5" fill="#713f12"/>
+                    <circle cx="72" cy="62" r="2.5" fill="#713f12"/>
+                    <path d="M56 67 Q60 72 64 67" stroke="#713f12" stroke-width="2" fill="none" stroke-linecap="round"/>
+                </svg>`,
+                slime: `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <rect width="120" height="120" rx="20" fill="#fdf2f8"/>
+                    <path d="M30 55 C25 85, 95 85, 90 55 C88 35, 75 28, 60 28 C45 28, 32 35, 30 55 Z" fill="${color1}"/>
+                    <path d="M42 42 Q60 34 78 42" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.7"/>
+                    <circle cx="45" cy="65" r="3" fill="#ffffff" opacity="0.8"/>
+                    <circle cx="72" cy="60" r="4" fill="#ffffff" opacity="0.8"/>
+                    <circle cx="60" cy="72" r="2.5" fill="#ffffff" opacity="0.8"/>
+                </svg>`,
+                food_squishy: `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <rect width="120" height="120" rx="20" fill="#fff7ed"/>
+                    <path d="M32 45 C32 28, 88 28, 88 45 L84 85 C84 90, 36 90, 36 85 Z" fill="${color1}" stroke="${color2}" stroke-width="4"/>
+                    <circle cx="50" cy="58" r="3" fill="#431407"/>
+                    <circle cx="70" cy="58" r="3" fill="#431407"/>
+                    <path d="M55 65 Q60 70 65 65" stroke="#431407" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                    <circle cx="43" cy="63" r="3.5" fill="#fb7185" opacity="0.6"/>
+                    <circle cx="77" cy="63" r="3.5" fill="#fb7185" opacity="0.6"/>
+                </svg>`,
+                lego: `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <rect width="120" height="120" rx="20" fill="#eff6ff"/>
+                    <rect x="34" y="30" width="16" height="8" rx="2" fill="${color2}"/>
+                    <rect x="70" y="30" width="16" height="8" rx="2" fill="${color2}"/>
+                    <rect x="26" y="38" width="68" height="48" rx="6" fill="${color1}"/>
+                    <circle cx="45" cy="54" r="4" fill="#ffffff" opacity="0.3"/>
+                    <circle cx="75" cy="54" r="4" fill="#ffffff" opacity="0.3"/>
+                </svg>`,
+                plush: `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <rect width="120" height="120" rx="20" fill="#fdf4ff"/>
+                    <circle cx="38" cy="36" r="12" fill="${color1}"/>
+                    <circle cx="82" cy="36" r="12" fill="${color1}"/>
+                    <circle cx="60" cy="62" r="30" fill="${color1}"/>
+                    <ellipse cx="60" cy="68" rx="12" ry="9" fill="${color2}"/>
+                    <circle cx="50" cy="54" r="3.5" fill="#1e293b"/>
+                    <circle cx="70" cy="54" r="3.5" fill="#1e293b"/>
+                    <circle cx="60" cy="65" r="3" fill="#1e293b"/>
+                </svg>`,
+                sport: `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <rect width="120" height="120" rx="20" fill="#f0fdf4"/>
+                    <circle cx="60" cy="60" r="32" fill="${color1}" stroke="${color2}" stroke-width="3"/>
+                    <path d="M35 45 Q60 60 85 45 M35 75 Q60 60 85 75 M60 28 L60 92" stroke="${color2}" stroke-width="2.5" fill="none"/>
+                </svg>`,
+                device: `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <rect width="120" height="120" rx="20" fill="#f8fafc"/>
+                    <rect x="36" y="22" width="48" height="76" rx="8" fill="#1e293b"/>
+                    <rect x="40" y="27" width="40" height="66" rx="5" fill="${color1}"/>
+                    <circle cx="60" cy="31" r="2" fill="#0f172a"/>
+                    <path d="M46 75 L74 45 L74 85 L46 85 Z" fill="${color2}" opacity="0.4"/>
+                    ${label ? `<text x="60" y="111" font-size="10" font-weight="bold" text-anchor="middle" fill="#334155">${label}</text>` : ''}
+                </svg>`,
+                laptop: `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <rect width="120" height="120" rx="20" fill="#f1f5f9"/>
+                    <rect x="26" y="30" width="68" height="46" rx="5" fill="#1e293b"/>
+                    <rect x="30" y="34" width="60" height="38" rx="2" fill="${color1}"/>
+                    <path d="M18 76 L102 76 L96 84 L24 84 Z" fill="#94a3b8"/>
+                    ${label ? `<text x="60" y="104" font-size="10" font-weight="bold" text-anchor="middle" fill="#334155">${label}</text>` : ''}
+                </svg>`,
+                stationery: `<svg viewBox="0 0 120 120" class="w-full h-full">
+                    <rect width="120" height="120" rx="20" fill="#fff1f2"/>
+                    <rect x="34" y="26" width="52" height="68" rx="6" fill="${color1}"/>
+                    <rect x="34" y="26" width="10" height="68" rx="2" fill="${color2}"/>
+                    <rect x="52" y="40" width="24" height="12" rx="3" fill="#ffffff"/>
+                    <line x1="52" y1="62" x2="76" y2="62" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="52" y1="72" x2="70" y2="72" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+                </svg>`
+            };
+            return svgs[type] || svgs.lego;
+        }
+
+        const CATALOG = [
+            // --- CONSOLAS ---
+            { id: 'ns2', name: 'Nintendo Switch 2', category: 'Consolas', tag: 'Nuevo 2025/26', svg: getProductSVG('switch', '#ef4444', '#3b82f6', 'SWITCH 2') },
+            { id: 'ns1', name: 'Nintendo Switch OLED', category: 'Consolas', tag: 'Clásico', svg: getProductSVG('switch', '#f8fafc', '#e2e8f0', 'OLED') },
+            { id: 'ps5pro', name: 'PlayStation 5 Pro', category: 'Consolas', tag: 'Ultra 4K', svg: getProductSVG('ps5', '#ffffff', '#3b82f6', 'PS5 PRO') },
+            { id: 'ps5slim', name: 'PlayStation 5 Slim', category: 'Consolas', tag: 'Compacta', svg: getProductSVG('ps5', '#ffffff', '#60a5fa', 'PS5 SLIM') },
+            { id: 'xboxsx', name: 'Xbox Series X', category: 'Consolas', tag: 'Potencia X', svg: getProductSVG('xbox', '#18181b', '#22c55e', 'SERIES X') },
+            { id: 'xboxone', name: 'Xbox One S / X', category: 'Consolas', tag: 'Retro/Clásico', svg: getProductSVG('xbox', '#f8fafc', '#22c55e', 'XBOX ONE') },
+
+            // --- JUGUETES ANTIESTRÉS ---
+            { id: 'needoh_butter', name: 'NeeDoh Butter (Mantequilla)', category: 'Antiestrés', tag: 'Viral', svg: getProductSVG('squishy_cube', '#fde047', '#eab308') },
+            { id: 'needoh_nice', name: 'NeeDoh Nice Cube', category: 'Antiestrés', tag: 'Súper Suave', svg: getProductSVG('squishy_cube', '#67e8f9', '#06b6d4') },
+            { id: 'slime_mart', name: 'Slime Mart (Mini Súper)', category: 'Antiestrés', tag: 'Set Slime', svg: getProductSVG('slime', '#f472b6', '#db2777') },
+            { id: 'squishy_cheese', name: 'Queso Antiestrés (Cheese)', category: 'Antiestrés', tag: 'Squishy', svg: getProductSVG('food_squishy', '#facc15', '#ca8a04') },
+            { id: 'squishy_strawberry', name: 'Fresa Kawaii (Strawberry)', category: 'Antiestrés', tag: 'Aroma Dulce', svg: getProductSVG('food_squishy', '#fb7185', '#e11d48') },
+            { id: 'squishy_choco', name: 'Chocolate Antiestrés', category: 'Antiestrés', tag: 'Squishy', svg: getProductSVG('food_squishy', '#78350f', '#451a03') },
+            { id: 'squishy_toast', name: 'Pan Tostado (Toast / Bread)', category: 'Antiestrés', tag: 'Súper Blando', svg: getProductSVG('food_squishy', '#fbbf24', '#b45309') },
+            { id: 'slime_normal', name: 'Slime Clásico Brillante', category: 'Antiestrés', tag: 'Elástico', svg: getProductSVG('slime', '#a855f7', '#7e22ce') },
+
+            // --- CONSTRUCCIÓN ---
+            { id: 'lego_set', name: 'Sets de Construcción LEGO', category: 'Construcción', tag: 'Creatividad', svg: getProductSVG('lego', '#ef4444', '#dc2626') },
+            { id: 'lego_technic', name: 'LEGO Technic / Autos', category: 'Construcción', tag: 'Avanzado', svg: getProductSVG('lego', '#f97316', '#ea580c') },
+            { id: 'baby_blocks', name: 'Bloques Grandes para Bebés', category: 'Construcción', tag: 'Primera Infancia', svg: getProductSVG('lego', '#38bdf8', '#0284c7') },
+
+            // --- PELUCHES Y MUÑECOS ---
+            { id: 'plush_bear', name: 'Peluches Suaves y Kawaii', category: 'Peluches y Muñecos', tag: 'Abrazable', svg: getProductSVG('plush', '#d97706', '#fef3c7') },
+            { id: 'plush_jumbo', name: 'Peluche Gigante / Squishmallow', category: 'Peluches y Muñecos', tag: 'Súper Suave', svg: getProductSVG('plush', '#f472b6', '#fce7f3') },
+            { id: 'action_figures', name: 'Muñecos y Figuras de Acción', category: 'Peluches y Muñecos', tag: 'Aventura', svg: getProductSVG('plush', '#3b82f6', '#dbeafe') },
+            { id: 'dolls', name: 'Muñecas y Accesorios', category: 'Peluches y Muñecos', tag: 'Clásico', svg: getProductSVG('plush', '#a855f7', '#f3e8ff') },
+
+            // --- DEPORTIVOS ---
+            { id: 'soccer_ball', name: 'Balón de Fútbol Profesional', category: 'Deportes', tag: 'Deporte', svg: getProductSVG('sport', '#ffffff', '#1e293b') },
+            { id: 'basket_ball', name: 'Balón de Básquetbol', category: 'Deportes', tag: 'Cancha', svg: getProductSVG('sport', '#ea580c', '#431407') },
+            { id: 'skates_bike', name: 'Patines / Scooter Deportivo', category: 'Deportes', tag: 'Aire Libre', svg: getProductSVG('sport', '#10b981', '#065f46') },
+
+            // --- ELECTRÓNICOS (APPLE, SAMSUNG, GOOGLE, ANDROID) ---
+            { id: 'iphone', name: 'Apple iPhone (Última Gen)', category: 'Electrónicos', tag: 'Apple', svg: getProductSVG('device', '#38bdf8', '#e0f2fe', 'iPHONE') },
+            { id: 'ipad', name: 'Apple iPad Pro / Air', category: 'Electrónicos', tag: 'Tablet Apple', svg: getProductSVG('device', '#818cf8', '#e0e7ff', 'iPAD') },
+            { id: 'macbook', name: 'Apple MacBook Air / Pro', category: 'Electrónicos', tag: 'Laptop Apple', svg: getProductSVG('laptop', '#60a5fa', '#dbeafe', 'MACBOOK') },
+            { id: 'samsung_galaxy', name: 'Samsung Galaxy S / Z Flip', category: 'Electrónicos', tag: 'Android', svg: getProductSVG('device', '#34d399', '#d1fae5', 'GALAXY') },
+            { id: 'samsung_tab', name: 'Samsung Galaxy Tab', category: 'Electrónicos', tag: 'Tablet Android', svg: getProductSVG('device', '#2dd4bf', '#ccfbf1', 'GALAXY TAB') },
+            { id: 'google_pixel', name: 'Google Pixel Phone / Tablet', category: 'Electrónicos', tag: 'Google AI', svg: getProductSVG('device', '#fbbf24', '#fef3c7', 'PIXEL') },
+            { id: 'pc_gamer', name: 'Computadora / Laptop Gamer', category: 'Electrónicos', tag: 'Windows/Android', svg: getProductSVG('laptop', '#f43f5e', '#ffe4e6', 'PC / LAPTOP') },
+
+            // --- PAPELERÍA ---
+            { id: 'markers_set', name: 'Set de Plumones y Marcadores', category: 'Papelería', tag: 'Arte', svg: getProductSVG('stationery', '#ec4899', '#be185d') },
+            { id: 'notebooks_kawaii', name: 'Cuadernos y Libretas Kawaii', category: 'Papelería', tag: 'Escolar', svg: getProductSVG('stationery', '#8b5cf6', '#6d28d9') },
+            { id: 'art_kit', name: 'Maletín de Dibujo y Colores', category: 'Papelería', tag: 'Creativo', svg: getProductSVG('stationery', '#f59e0b', '#b45309') },
+            { id: 'stickers_pens', name: 'Plumas de Gel y Stickers 3D', category: 'Papelería', tag: 'Colección', svg: getProductSVG('stationery', '#06b6d4', '#0e7490') }
+        ];
+
+        const CATEGORIES = [
+            { id: 'Todos', label: '✨ Todos' },
+            { id: 'Consolas', label: '🎮 Consolas' },
+            { id: 'Antiestrés', label: '🧸 Antiestrés y Slime' },
+            { id: 'Construcción', label: '🧱 Construcción' },
+            { id: 'Peluches y Muñecos', label: '🐻 Peluches y Muñecos' },
+            { id: 'Deportes', label: '⚽ Deportes' },
+            { id: 'Electrónicos', label: '📱 Celulares, Tablets y PC' },
+            { id: 'Papelería', label: '🖍️ Papelería' }
+        ];
+
+        // ==========================================
+        // 2. ESTADO DE LA APLICACIÓN
+        // ==========================================
+        let selectedCategory = 'Todos';
+        let searchQuery = '';
+        let selectedItems = [];
+        let generatedImageBase64 = null;
+
+        // ==========================================
+        // 3. INICIALIZACIÓN Y RENDERIZADO DE UI
+        // ==========================================
+        window.onload = () => {
+            renderCategories();
+            renderProducts();
+            
+            document.getElementById('search-input').addEventListener('input', (e) => {
+                searchQuery = e.target.value.toLowerCase().trim();
+                renderProducts();
+            });
+        };
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColors = {
+                info: 'bg-indigo-600 text-white',
+                success: 'bg-emerald-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                error: 'bg-red-600 text-white'
+            };
+            toast.className = `${bgColors[type]} px-4 py-3 rounded-2xl shadow-xl font-medium text-sm flex items-center gap-2 transform transition-all duration-300 translate-y-4 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('category-tabs');
+            container.innerHTML = CATEGORIES.map(cat => {
+                const isActive = selectedCategory === cat.id;
+                return `
+                    <button onclick="setCategory('${cat.id}')" 
+                        class="whitespace-nowrap px-4 py-2 rounded-xl text-sm font-semibold transition ${
+                            isActive 
+                            ? 'bg-indigo-600 text-white shadow-md shadow-indigo-200' 
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                        }">
+                        ${cat.label}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function setCategory(catId) {
+            selectedCategory = catId;
+            renderCategories();
+            renderProducts();
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById('products-grid');
+            const filtered = CATALOG.filter(item => {
+                const matchesCat = selectedCategory === 'Todos' || item.category === selectedCategory;
+                const matchesSearch = item.name.toLowerCase().includes(searchQuery) || 
+                                      item.category.toLowerCase().includes(searchQuery) ||
+                                      item.tag.toLowerCase().includes(searchQuery);
+                return matchesCat && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-12 bg-white rounded-3xl border border-slate-100">
+                        <p class="text-slate-500 font-medium">No encontramos productos con "${searchQuery}"</p>
+                        <button onclick="resetFilters()" class="mt-2 text-indigo-600 text-sm font-semibold hover:underline">Ver todos los productos</button>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(item => {
+                const isAdded = selectedItems.some(i => i.id === item.id);
+                return `
+                    <div class="bg-white rounded-3xl p-3.5 shadow-sm hover:shadow-md border ${isAdded ? 'border-indigo-400 ring-2 ring-indigo-100' : 'border-slate-100'} transition flex flex-col justify-between group">
+                        <div>
+                            <div class="relative w-full aspect-square rounded-2xl overflow-hidden mb-3 bg-slate-50 flex items-center justify-center p-2 group-hover:scale-[1.02] transition-transform">
+                                ${item.svg}
+                                <span class="absolute top-2 left-2 bg-white/90 backdrop-blur-xs text-[10px] font-bold px-2 py-0.5 rounded-lg text-slate-600 shadow-xs">
+                                    ${item.tag}
+                                </span>
+                            </div>
+                            <p class="text-[11px] font-semibold text-indigo-500 uppercase tracking-wide">${item.category}</p>
+                            <h3 class="font-bold text-slate-800 text-sm leading-snug mt-0.5 line-clamp-2">${item.name}</h3>
+                        </div>
+                        
+                        <button onclick="toggleProduct('${item.id}')" 
+                            class="mt-3 w-full py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                                isAdded 
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200' 
+                                : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white'
+                            }">
+                            ${isAdded ? '✓ En tu carta' : '+ Agregar a carta'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function resetFilters() {
+            selectedCategory = 'Todos';
+            searchQuery = '';
+            document.getElementById('search-input').value = '';
+            renderCategories();
+            renderProducts();
+        }
+
+        function toggleProduct(productId) {
+            const product = CATALOG.find(p => p.id === productId);
+            if (!product) return;
+
+            const existingIndex = selectedItems.findIndex(i => i.id === productId);
+            if (existingIndex > -1) {
+                selectedItems.splice(existingIndex, 1);
+                showToast(`Quitaste "${product.name}" de tu carta`, 'info');
+            } else {
+                selectedItems.push(product);
+                showToast(`¡Agregaste "${product.name}"! 🎁`, 'success');
+            }
+
+            updateCartUI();
+            renderProducts();
+        }
+
+        function clearCart() {
+            if (selectedItems.length === 0) return;
+            selectedItems = [];
+            updateCartUI();
+            renderProducts();
+            showToast('Lista limpia', 'info');
+        }
+
+        function updateCartUI() {
+            const listContainer = document.getElementById('selected-items-list');
+            const emptyMsg = document.getElementById('empty-cart-msg');
+            const countSpan = document.getElementById('cart-count');
+            const headerBadge = document.getElementById('header-badge');
+
+            countSpan.textContent = selectedItems.length;
+            headerBadge.textContent = selectedItems.length;
+
+            if (selectedItems.length === 0) {
+                listContainer.innerHTML = '';
+                listContainer.appendChild(emptyMsg);
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+
+            listContainer.innerHTML = selectedItems.map(item => `
+                <div class="flex items-center justify-between bg-white p-2.5 rounded-xl border border-amber-200/70 shadow-2xs">
+                    <div class="flex items-center gap-2.5 overflow-hidden">
+                        <div class="w-9 h-9 rounded-lg overflow-hidden shrink-0 border border-slate-100">
+                            ${item.svg}
+                        </div>
+                        <div class="truncate">
+                            <p class="text-xs font-bold text-slate-800 truncate">${item.name}</p>
+                            <p class="text-[10px] text-slate-500">${item.category}</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleProduct('${item.id}')" class="text-slate-400 hover:text-red-500 p-1.5 rounded-lg transition" title="Quitar">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function scrollToLetter() {
+            document.getElementById('letter-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // ==========================================
+        // 4. INTEGRACIÓN CON GEMINI IA (TEXTO E IMAGEN)
+        // ==========================================
+        // Pega aquí tu clave gratuita de Google AI Studio (https://aistudio.google.com/) si vas a subir la web a internet:
+        const apiKey = ""; 
+
+        async function fetchWithBackoff(url, options, maxRetries = 4) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        if (response.status === 429 || response.status >= 500) {
+                            throw new Error(`HTTP ${response.status}`);
+                        }
+                        const errData = await response.json();
+                        throw new Error(errData.error?.message || 'Error en la petición');
+                    }
+                    return await response.json();
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // 4.1 Redactar el texto de la carta con Gemini 3 Flash
+        async function generateMagicalText() {
+            if (selectedItems.length === 0) {
+                showToast('¡Primero agrega al menos un producto del catálogo!', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('btn-ai-text');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="animate-spin">⏳</span> Escribiendo...`;
+
+            const recipient = document.getElementById('recipient-select').value;
+            const sender = document.getElementById('sender-name').value.trim() || 'alguien muy especial';
+            const itemsNames = selectedItems.map(i => i.name).join(', ');
+
+            const prompt = `Escribe una carta corta, mágica, alegre y emotiva (máximo 45 palabras) dirigida a "${recipient}" de parte de "${sender}". Menciona con ilusión que le gustaría recibir estos regalos: ${itemsNames}. Usa un tono tierno e infantil/juvenil en español.`;
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                const data = await fetchWithBackoff(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }]
+                    })
+                });
+
+                const generatedText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (generatedText) {
+                    document.getElementById('letter-message').value = generatedText.trim();
+                    showToast('¡Carta redactada con magia! ✨', 'success');
+                }
+            } catch (error) {
+                showToast('No se pudo conectar con la IA de texto. Verifica tu API Key.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+
+        // 4.2 Generar la ilustración de la carta con Gemini 3.1 Flash Image
+        async function generateLetterImage() {
+            if (selectedItems.length === 0) {
+                showToast('Agrega al menos 1 producto a tu carta para crear la imagen 🎨', 'warning');
+                return;
+            }
+
+            const resultContainer = document.getElementById('ai-result-container');
+            const loadingDiv = document.getElementById('ai-loading');
+            const finalCard = document.getElementById('ai-final-card');
+            const btnGenerate = document.getElementById('btn-generate-image');
+
+            resultContainer.classList.remove('hidden');
+            loadingDiv.classList.remove('hidden');
+            finalCard.classList.add('hidden');
+            btnGenerate.disabled = true;
+            btnGenerate.classList.add('opacity-60');
+
+            resultContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            const recipient = document.getElementById('recipient-select').value;
+            const sender = document.getElementById('sender-name').value.trim() || 'Mi Lista de Deseos';
+            let message = document.getElementById('letter-message').value.trim();
+            
+            if (!message) {
+                message = `¡Hola ${recipient}! Estos son los regalos que más me gustaría tener en mi carta.`;
+                document.getElementById('letter-message').value = message;
+            }
+
+            const itemsListPrompt = selectedItems.map(item => item.name).join(', ');
+            const imagePrompt = `A vibrant, magical, 3D Pixar-style colorful illustration of an open glowing magical wish letter surrounded by floating cute toys, gadgets, and gift boxes featuring: ${itemsListPrompt}. Warm festive sparkles, cozy magical workshop background, high detail, joyful aesthetic, vibrant lighting, no cluttered text.`;
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents: [{
+                        role: 'user',
+                        parts: [{ text: imagePrompt }]
+                    }],
+                    generationConfig: {
+                        responseModalities: ['IMAGE'],
+                        imageConfig: { aspectRatio: "1:1" }
+                    }
+                };
+
+                const result = await fetchWithBackoff(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const part = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+                if (!part || !part.inlineData?.data) {
+                    throw new Error('No se recibió imagen');
+                }
+
+                const mimeType = part.inlineData.mimeType || 'image/png';
+                generatedImageBase64 = `data:${mimeType};base64,${part.inlineData.data}`;
+
+                document.getElementById('generated-ai-image').src = generatedImageBase64;
+                document.getElementById('preview-recipient').textContent = `Para: ${recipient}`;
+                document.getElementById('preview-sender').textContent = `De: ${sender}`;
+                document.getElementById('preview-message').textContent = `"${message}"`;
+                
+                document.getElementById('preview-tags').innerHTML = selectedItems.map(item => `
+                    <span class="bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold px-2.5 py-0.5 rounded-full">
+                        🎁 ${item.name}
+                    </span>
+                `).join('');
+
+                loadingDiv.classList.add('hidden');
+                finalCard.classList.remove('hidden');
+                showToast('¡Tu imagen mágica está lista! 🎉', 'success');
+
+            } catch (error) {
+                loadingDiv.classList.add('hidden');
+                showToast('Hubo un problema creando la imagen. Verifica tu API Key.', 'error');
+            } finally {
+                btnGenerate.disabled = false;
+                btnGenerate.classList.remove('opacity-60');
+            }
+        }
+
+        // ==========================================
+        // 5. DESCARGAR Y COMPARTIR
+        // ==========================================
+        function downloadImage() {
+            if (!generatedImageBase64) return;
+            const link = document.createElement('a');
+            link.href = generatedImageBase64;
+            link.download = `Mi-Carta-Magica-${Date.now()}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Descargando tu carta ilustrada...', 'success');
+        }
+
+        function copyLetterSummary() {
+            const recipient = document.getElementById('recipient-select').value;
+            const sender = document.getElementById('sender-name').value.trim() || 'Mí';
+            const message = document.getElementById('letter-message').value.trim();
+            const items = selectedItems.map(i => `• ${i.name}`).join('\n');
+
+            const fullText = `✉️ CARTA PARA ${recipient.toUpperCase()}\nDe: ${sender}\n\n"${message}"\n\n🎁 Mis Regalos Elegidos:\n${items}`;
+
+            const tempInput = document.createElement('textarea');
+            tempInput.value = fullText;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            showToast('¡Texto de la carta copiado al portapapeles! 📋', 'success');
+        }
+    </script>
+</body>
+</html>
